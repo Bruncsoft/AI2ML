@@ -68,6 +68,7 @@ class TrainerConfig:
     min_samples: int = 3
     min_repeat_score: float = 0.25
     min_estimated_savings: float = 0.05
+    retraining_interval_hours: float = 24.0  # For automatic retraining, which is not built yet: nothing reads this
 
 
 @dataclass

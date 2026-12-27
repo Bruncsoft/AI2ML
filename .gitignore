@@ -23,11 +23,15 @@ ENV/
 
 # Virtual environment
 .venv/
+node_modules/
+frontend/dist/
 
 # Agent outputs and logs
 agent_outputs/
 logs/
 *.json
+!frontend/package.json
+!frontend/package-lock.json
 *.txt
 *.log
 !requirements.txt

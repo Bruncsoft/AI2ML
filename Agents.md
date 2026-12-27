@@ -7,10 +7,10 @@ cheaper delegated ML layer.
 
 The runtime implemented in this repository is deliberately practical:
 
-- one shared local runtime built in [main.py](file:///Users/viki/src/AI_2_ML/main.py)
-- concrete agents implemented in [agents.py](file:///Users/viki/src/AI_2_ML/agents.py)
-- persistence handled by [storage.py](file:///Users/viki/src/AI_2_ML/storage.py)
-- HTTP API exposed by [server.py](file:///Users/viki/src/AI_2_ML/server.py)
+- one shared local runtime built in [main.py](main.py)
+- concrete agents implemented in [agents.py](agents.py)
+- persistence handled by [storage.py](storage.py)
+- HTTP API exposed by [server.py](server.py)
 
 ## Agents
 
@@ -203,12 +203,12 @@ dependencies.
 
 ## Runtime Notes
 
-- The Flask server depends on `Flask` and `flask-cors` from [requirements.txt](file:///Users/viki/src/AI_2_ML/requirements.txt).
+- The Flask server depends on `Flask` and `flask-cors` from [requirements.txt](requirements.txt).
 - The local demo path is `python3 main.py`.
 - The deployed model predicts whether a request should stay on `llm` or be delegated to `ml`.
 
 ## License
 
-AI2ML is licensed under the custom terms in [LICENSE](file:///Users/viki/src/AI_2_ML/LICENSE), not under pure MIT.
+AI2ML is licensed under the custom terms in [LICENSE](LICENSE), not under pure MIT.
 
 Commercial use is allowed, but attribution is required and standalone resale or false authorship is not allowed.
