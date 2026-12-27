@@ -6,7 +6,8 @@ root LICENSE file, not under pure MIT.
 
 MIT License
 
-Copyright (c) 2026 Viktor Brunclik and contributors
+Copyright (c) 2026 Bruncsoft and contributors
+Created by Viktor Brunclík
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

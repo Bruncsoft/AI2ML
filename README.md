@@ -139,3 +139,6 @@ In short:
 
 The standard MIT text is included only as a reference in [LICENSE-MIT.md](LICENSE-MIT.md).
 The operative license is the custom [LICENSE](LICENSE).
+
+Copyright (c) 2026 **Bruncsoft**.\
+Created by **Viktor Brunclík**.
