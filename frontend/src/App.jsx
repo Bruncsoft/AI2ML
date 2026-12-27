@@ -589,8 +589,8 @@ function HamburgerMenu({ page, onPageSelect, onClose }) {
           Questions, feedback, or ideas are very welcome — whether you've found a bug,
           want to suggest a new routing strategy, or want to discuss the approach.
         </p>
-        <a href="mailto:vb@vbtronic.com" className="contact-email">
-          ✉&nbsp; vb@vbtronic.com
+        <a href="mailto:info@bruncsoft.com" className="contact-email">
+          ✉&nbsp; info@bruncsoft.com
         </a>
         <p style={{ marginTop: '16px' }}>
           This is also the right address for feature requests, integration proposals,

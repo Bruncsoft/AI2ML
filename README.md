@@ -124,7 +124,7 @@ Send ideas, fixes, or architectural proposals as GitHub pull requests.
 Proposal-style PRs are welcome, especially for new routing strategies,
 aggregation logic, model backends, and infrastructure integrations.
 
-Contact: vb@vbtronic.com
+Contact: info@bruncsoft.com
 
 ## License Summary
 
