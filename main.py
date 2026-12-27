@@ -14,6 +14,7 @@ from agents import (
 )
 from config import AppConfig, create_default_config
 from storage import DataStorage
+from teaching import Teaching
 
 
 def build_runtime(config: Optional[AppConfig] = None) -> Dict[str, Any]:
@@ -31,6 +32,7 @@ def build_runtime(config: Optional[AppConfig] = None) -> Dict[str, Any]:
         "config": runtime_config,
         "storage": storage,
         "agents": agents,
+        "teaching": Teaching(runtime_config.storage_dir),
     }
 
 

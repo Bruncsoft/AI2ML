@@ -12,6 +12,24 @@ The runtime implemented in this repository is deliberately practical:
 - persistence handled by [storage.py](storage.py)
 - HTTP API exposed by [server.py](server.py)
 
+## Teaching
+
+[teaching.py](teaching.py) is where an LLM teaches a small model ([student.py](student.py)):
+
+- `Teaching.ask()` lets the small model answer when its confidence is over the threshold from
+  its exam. Otherwise the LLM answers and the answer becomes an example.
+- `exam()` is five-fold cross-validation: every example is answered by a model that did not see
+  it. The threshold is the lowest confidence with a careful estimate (Wilson, one standard
+  error) of at least 90 % agreement with the LLM on at least 30 examples. No such confidence
+  means no threshold, and everything goes to the LLM.
+- The exam comes at 60 examples and then after every 40 new ones.
+- 5 % of the sure answers are checked with the LLM. Under 80 % agreement in the last 20
+  checks, with at least 10 of them, the small model stops until the next exam.
+- `Teacher` calls the LLM, counts the calls and stops at the daily limit.
+
+The five agents below are the older pipeline. They count requests and do not learn from the
+LLM's answers.
+
 ## Agents
 
 ### MonitorAgent

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from datetime import datetime, UTC
 from typing import Any, Dict, Optional
 
@@ -12,6 +13,7 @@ from flask_cors import CORS
 
 from config import AppConfig, create_default_config, load_config_from_file, save_config_to_file
 from main import build_runtime, run_full_pipeline
+from teaching import TeachingError
 
 
 logging.basicConfig(
@@ -21,11 +23,12 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 APP_NAME = "AI2ML"
-API_VERSION = "0.2.0"
+API_VERSION = "0.3.0"
 DEBUG = False
 
 app = Flask(__name__)
-CORS(app)
+# Only our own dashboard may call this from a browser: a question can cost money.
+CORS(app, origins=["http://localhost:4563", "http://127.0.0.1:4563"])
 
 runtime: Optional[Dict[str, Any]] = None
 
@@ -294,6 +297,40 @@ def compare_models() -> Any:
         return _error(str(error))
 
 
+@app.errorhandler(TeachingError)
+def teaching_failed(error: TeachingError) -> Any:
+    return _error(str(error))
+
+
+@app.get("/api/tasks")
+def tasks() -> Any:
+    return jsonify({"success": True, **get_runtime()["teaching"].status()})
+
+
+@app.post("/api/tasks")
+def create_task() -> Any:
+    data = request.get_json(silent=True) or {}
+    labels = data.get("labels")
+    if not isinstance(labels, list):
+        return _error("Body must include a 'labels' array.")
+    task = get_runtime()["teaching"].create(data.get("name"), data.get("instruction"), labels)
+    return jsonify({"success": True, "task": task}), 201
+
+
+@app.delete("/api/tasks/<name>")
+def delete_task(name: str) -> Any:
+    get_runtime()["teaching"].remove(name)
+    return jsonify({"success": True})
+
+
+@app.post("/api/tasks/<name>/ask")
+def ask_task(name: str) -> Any:
+    data = request.get_json(silent=True) or {}
+    teaching = get_runtime()["teaching"]
+    answer = teaching.ask(name, data.get("text"))
+    return jsonify({"success": True, "answer": answer, "task": teaching.report(name)})
+
+
 @app.route("/api/system/config", methods=["GET", "POST"])
 def manage_config() -> Any:
     active_runtime = get_runtime()
@@ -338,4 +375,6 @@ def create_app(config_path: Optional[str] = None) -> Flask:
 
 if __name__ == "__main__":
     init_runtime()
-    app.run(host="0.0.0.0", port=5000, debug=DEBUG, threaded=True)
+    # 127.0.0.1: only this computer. There is no sign-in, and an LLM can cost money.
+    # Not port 5000: on a Mac that one belongs to AirPlay.
+    app.run(host="127.0.0.1", port=int(os.environ.get("AI2ML_PORT", 5055)), debug=DEBUG, threaded=True)

@@ -578,3 +578,29 @@ code {
   padding: 60px 24px;
   font-size: 14px;
 }
+
+/* Teach */
+.teach { display: grid; gap: 20px; }
+.teach-note { opacity: 0.8; }
+.teach-error { color: #e5484d; font-weight: 600; }
+.teach-row { display: flex; gap: 8px; margin-top: 12px; }
+.teach textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 10px; border-radius: 8px; background: transparent; color: inherit; border: 1px solid var(--border); }
+.teach .form-group input { width: 100%; box-sizing: border-box; font: inherit; padding: 9px 10px; border-radius: 8px; background: transparent; color: inherit; border: 1px solid var(--border); }
+.teach-row .refresh-btn { margin-left: 0; }
+.teach .model-badge.trained { background: var(--surface-2); color: var(--text-muted); }
+.teach .model-badge.deployed { background: rgba(34, 197, 94, 0.15); color: var(--green); }
+
+/* The panel fills the window */
+#root { width: 100%; }
+.app { flex: 1; min-width: 0; }
+.main-content { min-width: 0; }
+
+@media (max-width: 700px) {
+  #root > .app { flex-direction: column; }
+  .sidebar { width: 100%; border-right: 0; border-bottom: 1px solid var(--border); }
+  .sidebar-header, .nav-section-title { display: none; }
+  .nav-menu { display: flex; flex-direction: row; overflow-x: auto; }
+  .nav-item { width: auto; flex-shrink: 0; }
+  .model-details { flex-wrap: wrap; gap: 6px 20px; }
+  .events-table { overflow-x: auto; }
+}

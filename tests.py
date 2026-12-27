@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import tempfile
+from random import Random
 import unittest
 
 # Make sure we import from the project root
@@ -21,6 +22,7 @@ from config import (
     create_default_config,
 )
 from storage import DataStorage
+from teaching import Teacher, TeacherConfig, Teaching, TeachingError, read_label
 from agents import (
     AggregatorAgent,
     CollectorAgent,
@@ -420,6 +422,94 @@ class TestFullPipeline(unittest.TestCase):
         self.assertGreater(result["storage"]["aggregates"], 0)
 
 
+# ── AI teaches ML ─────────────────────────────────────────────────────────────
+
+FOOD, SPORT = "pizza soup bread cheese dinner cook oven sauce".split(), "goal match team player score league coach ball".split()
+
+
+def sentence(rng):
+    label = rng.choice(["food", "sport"])
+    words = FOOD if label == "food" else SPORT
+    return " ".join(rng.choice(words) for _ in range(5)) + f" {rng.randint(1, 9999)}", label
+
+
+class TestTeaching(unittest.TestCase):
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.asked = []
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def llm(self, instruction, labels, text):
+        self.asked.append(text)
+        return "food" if any(word in text.split() for word in FOOD) else "sport"
+
+    def teaching(self, **options):
+        return Teaching(self._tmp.name, ask_llm=options.pop("ask_llm", self.llm), seed=3, **options)
+
+    def test_the_small_model_takes_over_and_survives_a_restart(self):
+        teaching, rng = self.teaching(), Random(5)
+        teaching.create("topic", "What is it about?", ["food", "sport"])
+        first = [teaching.ask("topic", sentence(rng)[0])["by"] for _ in range(50)]
+        self.assertEqual(set(first), {"llm"})
+        for _ in range(60):
+            teaching.ask("topic", sentence(rng)[0])
+        self.assertTrue(teaching.report("topic")["ready"])
+        again, before = self.teaching(check_share=0), len(self.asked)
+        for _ in range(50):
+            text, label = sentence(rng)
+            answer = again.ask("topic", text)
+            self.assertEqual(answer["label"], label)
+        self.assertLess(len(self.asked) - before, 10)
+
+    def test_it_never_takes_over_what_it_cannot_learn(self):
+        coin, rng = Random(1), Random(2)
+        teaching = self.teaching(ask_llm=lambda *_: coin.choice(["food", "sport"]))
+        teaching.create("coin", "Heads or tails?", ["food", "sport"])
+        self.assertEqual({teaching.ask("coin", sentence(rng)[0])["by"] for _ in range(110)}, {"llm"})
+
+    def test_an_unknown_text_goes_to_the_llm(self):
+        teaching, rng = self.teaching(), Random(5)
+        teaching.create("topic", "What is it about?", ["food", "sport"])
+        for _ in range(110):
+            teaching.ask("topic", sentence(rng)[0])
+        self.assertEqual(teaching.ask("topic", "zzz qqq xxx")["by"], "llm")
+
+    def test_it_stops_answering_when_the_checks_disagree(self):
+        teaching, rng = self.teaching(check_share=1), Random(5)
+        teaching.create("topic", "What is it about?", ["food", "sport"])
+        for _ in range(60):
+            teaching.ask("topic", sentence(rng)[0])
+        self.assertTrue(teaching.report("topic")["ready"])
+        teaching.ask_llm = lambda instruction, labels, text: "sport" if self.llm(instruction, labels, text) == "food" else "food"
+        for _ in range(12):
+            teaching.ask("topic", sentence(rng)[0])
+        self.assertFalse(teaching.report("topic")["ready"])
+
+    def test_only_a_clear_label_is_an_answer(self):
+        labels = ["order", "complaint"]
+        self.assertEqual(read_label(" Order. ", labels), "order")
+        self.assertEqual(read_label("<think>complaint?</think>It is an order", labels), "order")
+        for said in ("order or complaint", "reorder", ""):
+            with self.assertRaises(TeachingError):
+                read_label(said, labels)
+
+    def test_the_daily_limit_stops_before_the_call(self):
+        teacher = Teacher(TeacherConfig(url="http://127.0.0.1:9", max_calls_per_day=2), self._tmp.name)
+        for _ in range(2):
+            with self.assertRaisesRegex(TeachingError, "did not answer"):
+                teacher.answer("x", ["a", "b"], "y")
+        with self.assertRaisesRegex(TeachingError, "limit"):
+            teacher.answer("x", ["a", "b"], "y")
+
+    def test_names_cannot_leave_the_folder(self):
+        for name in ("../x", "a/b", "", "a" * 41):
+            with self.assertRaises(TeachingError):
+                self.teaching().create(name, "x", ["a", "b"])
+
+
 # ── API endpoints ─────────────────────────────────────────────────────────────
 
 class TestAPI(unittest.TestCase):
@@ -543,6 +633,22 @@ class TestAPI(unittest.TestCase):
         data = resp.get_json()
         self.assertTrue(data["success"])
         self.assertIn("decision", data["prediction"])
+
+    def test_teaching_endpoints(self):
+        import server
+        server.runtime["teaching"].ask_llm = lambda instruction, labels, text: labels[0]
+        body = {"name": "mail", "instruction": "Sort it.", "labels": ["order", "spam"]}
+        self.assertEqual(self.client.post("/api/tasks", json=body).status_code, 201)
+        self.assertEqual(self.client.post("/api/tasks", json=body).status_code, 400)
+        answer = self.client.post("/api/tasks/mail/ask", json={"text": "Two pizzas"}).get_json()["answer"]
+        self.assertEqual((answer["label"], answer["by"]), ("order", "llm"))
+        self.assertEqual(self.client.get("/api/tasks").get_json()["tasks"][0]["examples"], 1)
+        self.assertEqual(self.client.delete("/api/tasks/mail").status_code, 200)
+        self.assertEqual(self.client.post("/api/tasks/mail/ask", json={"text": "x"}).status_code, 400)
+
+    def test_another_website_cannot_call_it(self):
+        headers = self.client.get("/api/tasks", headers={"Origin": "https://example.com"}).headers
+        self.assertNotIn("Access-Control-Allow-Origin", headers)
 
     def test_404_returns_json(self):
         resp = self.client.get("/does/not/exist")

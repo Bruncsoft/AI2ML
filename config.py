@@ -88,7 +88,7 @@ class AppConfig:
     """Top-level AI2ML runtime configuration."""
 
     api_key: str = "local-development"
-    base_url: str = "http://localhost:5000"
+    base_url: str = "http://localhost:5055"
     ml_framework: str = "lightweight-python"
     data_retention_days: int = 30
     auto_retrain: bool = True
@@ -116,7 +116,7 @@ class AppConfig:
         payload = data.copy()
         return cls(
             api_key=payload.get("api_key", "local-development"),
-            base_url=payload.get("base_url", "http://localhost:5000"),
+            base_url=payload.get("base_url", "http://localhost:5055"),
             ml_framework=payload.get("ml_framework", "lightweight-python"),
             data_retention_days=payload.get("data_retention_days", 30),
             auto_retrain=payload.get("auto_retrain", True),

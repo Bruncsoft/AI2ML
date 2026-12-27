@@ -12,11 +12,12 @@ import {
   FileText,
   X
 } from './components/icons'
+import TeachView from './TeachView'
 
-const API_BASE = 'http://localhost:5000'
+const API_BASE = 'http://127.0.0.1:5055'
 
 function App() {
-  const [activeTab, setActiveTab] = useState('dashboard')
+  const [activeTab, setActiveTab] = useState('teach')
   const [showNotifications, setShowNotifications] = useState(false)
   const [notifications, setNotifications] = useState([])
   const [isRunning, setIsRunning] = useState(false)
@@ -141,6 +142,12 @@ function App() {
         </div>
         <nav className="nav-menu">
           <button
+            className={`nav-item ${activeTab === 'teach' ? 'active' : ''}`}
+            onClick={() => setActiveTab('teach')}
+          >
+            <Brain /><span>Teach</span>
+          </button>
+          <button
             className={`nav-item ${activeTab === 'dashboard' ? 'active' : ''}`}
             onClick={() => setActiveTab('dashboard')}
           >
@@ -194,6 +201,7 @@ function App() {
         </header>
 
         <div className="content-area">
+          {activeTab === 'teach' && <TeachView api={API_BASE} />}
           {activeTab === 'dashboard' && (
             <DashboardView
               isRunning={isRunning}
@@ -558,13 +566,13 @@ function HamburgerMenu({ page, onPageSelect, onClose }) {
       <div className="menu-page">
         <h2>About AI2ML</h2>
         <p>
-          AI2ML finds the routine work in what you ask a large language model, so that
-          something cheaper can do it. It counts which kinds of requests repeat and decides
-          which could go to a smaller model.
+          A large language model teaches a small model, and the small model takes over the
+          work that repeats.
         </p>
         <p>
-          This is an early version. The model it trains is a set of rules worked out from the
-          counts, not a neural network, and the requests here are made-up samples.
+          In Teach, an LLM answers first, a small model learns from its answers and then
+          answers by itself whenever it is sure. The pipeline below only counts which kinds of
+          requests repeat, on made-up samples.
         </p>
         <h3>How the pipeline works</h3>
         <ul>
@@ -577,7 +585,7 @@ function HamburgerMenu({ page, onPageSelect, onClose }) {
         <h3>Quick start</h3>
         <ul>
           <li><code>pip install -r requirements.txt</code></li>
-          <li><code>python3 server.py</code> — API on port 5000</li>
+          <li><code>python3 server.py</code> — API on port 5055</li>
           <li><code>python3 main.py</code> — full demo loop</li>
         </ul>
       </div>
